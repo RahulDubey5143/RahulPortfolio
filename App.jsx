@@ -69,7 +69,7 @@ const STACK = [
   {
     icon: Smartphone,
     title: "Android Development",
-    items: ["Kotlin", "Java", "Android SDK", "Jetpack Compose", "XML", "MVVM", "Coroutines", "Flow", "LiveData"],
+    items: ["Kotlin", "Java", "Android SDK", "Jetpack Compose", "XML", "MVVM", "Coroutines", "Flow", "LiveData", "Work Manager"],
   },
   {
     icon: Code2,
@@ -79,7 +79,7 @@ const STACK = [
   {
     icon: Database,
     title: "Database & Storage",
-    items: ["Room Database", "SQLite", "SQL", "DataStore", "JSON Serialization"],
+    items: ["Room Database", "SQLite", "SQL", "DataStore", "JSON Serialization", "Firebase Realtime Database"],
   },
   {
     icon: Wrench,
