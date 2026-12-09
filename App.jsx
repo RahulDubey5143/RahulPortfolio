@@ -11,7 +11,6 @@ import {
   Database,
   Brain,
   Briefcase,
-  Monitor,
   Send,
   MessageCircle,
   Smartphone,
@@ -20,9 +19,13 @@ import {
   MapPin,
   Layers,
   Sparkles,
-  Bug,
+  Headset,
+  ShieldCheck,
+  Droplet,
+  Factory,
+  Rocket,
 } from "lucide-react";
-import { FaGithub, FaLinkedin } from "react-icons/fa";
+import { FaGithub, FaLinkedin, FaGooglePlay } from "react-icons/fa";
 import "./App.css";
 
 /* ------------------------------ DATA ------------------------------ */
@@ -39,7 +42,7 @@ const PROFILE = {
   phone: "+91 9309579769",
   phoneRaw: "919309579769",
   linkedin: "https://www.linkedin.com/in/rahul-dubey-44b220281",
-  github: "https://github.com/your-username",
+  github: "https://github.com/RahulDubey5143",
   cv: "/Rahul_Dubey.Resume.pdf",
   photo: "/photo/profile.png",
   location: "Nashik, Maharashtra, India",
@@ -48,14 +51,16 @@ const PROFILE = {
 const NAV = [
   { label: "ABOUT", href: "#about" },
   { label: "SKILLS", href: "#skills" },
-  { label: "EXPERIENCE", href: "#experience" },
   { label: "PROJECTS", href: "#projects" },
+  { label: "EXPERIENCE", href: "#experience" },
   { label: "CONTACT", href: "#contact" },
 ];
 
+// NOTE: replace the rating with your real Play Store figure before publishing.
 const STATS = [
   { value: "2+", label: "Years of experience" },
-  { value: "3", label: "Production apps shipped" },
+  { value: "5+", label: "Production apps shipped" },
+  { value: "4.8★", label: "Average Play Store rating" },
   { value: "Kotlin", label: "Primary language" },
   { value: "KMP", label: "Cross-platform ready" },
 ];
@@ -132,30 +137,54 @@ const EXPERIENCE = [
   },
 ];
 
-// TODO: replace with your real projects
-const PROJECTS = [
+// Projects published on Google Play are listed first (`store: true`).
+const PROJECTS_RAW = [
   {
     title: "Metrics App",
+    category: "Industrial · Monitoring",
     icon: Layers,
+    store: false,
     text: "Developed a real-time monitoring application for a Sugar Mill to track operational metrics. Implemented alert-based push notifications with custom sounds to notify engineers of critical issues. Used Product Flavors to manage multiple app configurations.",
     tags: ["Kotlin", "MVVM", "Firebase", "Retrofit", "WorkManager", "ProductFlavors"],
-    link: "https://github.com/your-username/vtiger-crm-tests",
   },
   {
     title: "SAK Marathi",
+    category: "Matrimony · Social",
     icon: Sparkles,
+    store: true,
     text: "A matrimony application that connects families and individuals looking for the right match. I am actively working on this project, building features and integrating APIs.",
     tags: ["Java", "MVVM", "Firebase", "Retrofit", "REST APIs"],
     link: "https://play.google.com/store/apps/details?id=com.sak.marathiapplication&hl=en_IN",
   },
   {
     title: "Mitra Agro",
-    icon: Bug,
+    category: "Agri-tech · Customer Service",
+    icon: Headset,
+    store: true,
     text: "Implemented Service Request Management module for handling customer requests and complaints with real-time push notifications, automated issue routing, and production performance tracking",
     tags: ["Kotlin", "MVVM", "Firebase", "Retrofit", "REST APIs"],
     link: "https://play.google.com/store/apps/details?id=com.applicationsquare.mitracustomer&hl=en",
   },
+  {
+    title: "Blood Donor",
+    category: "Healthcare · Social Impact",
+    icon: Droplet,
+    store: false,
+    text: "Built a blood donor app that connects donors with people in urgent need, with location-based donor search, blood group filtering, real-time push notifications for emergency requests, and secure donor registration and profiles.",
+    tags: ["Java", "Firebase", "Retrofit", "REST APIs", "Google Maps"],
+  },
+  {
+    title: "School Attendance App",
+    category: "Education · Management",
+    icon: ClipboardCheck,
+    store: false,
+    text: "Developed a role-based Attendance Management System with attendance tracking, student management, and leave workflow automation using Java, MVC architecture, and RESTful APIs.",
+    tags: ["Java", "MVC", "REST APIs", "Retrofit"],
+  },
 ];
+
+// Play Store apps first, original order preserved within each group
+const PROJECTS = [...PROJECTS_RAW].sort((a, b) => Number(b.store) - Number(a.store));
 
 /* ------------------------ SCROLL ANIMATIONS ------------------------ */
 
@@ -212,6 +241,84 @@ function ScrollProgress() {
   return <div className="progress" ref={barRef} />;
 }
 
+// Only values like "2+" or "5" count up; anything else (e.g. "4.8★", "Kotlin") renders as-is.
+function Counter({ value }) {
+  const m = /^(\d+)(\+?)$/.exec(value);
+  const target = m ? parseInt(m[1], 10) : 0;
+  const suffix = m ? m[2] : "";
+  const ref = useRef(null);
+  const [n, setN] = useState(0);
+
+  useEffect(() => {
+    if (!m) return;
+    const el = ref.current;
+    if (!el || !("IntersectionObserver" in window)) {
+      setN(target);
+      return;
+    }
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      io.disconnect();
+      const start = performance.now();
+      const dur = 1400;
+      const tick = (now) => {
+        const t = Math.min((now - start) / dur, 1);
+        setN(Math.round(target * (1 - Math.pow(1 - t, 3))));
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return <span ref={ref}>{m ? `${n}${suffix}` : value}</span>;
+}
+
+const TYPED_WORDS = ["Kotlin", "Jetpack Compose", "Kotlin Multiplatform", "MVVM Architecture"];
+
+function Typewriter({ words = TYPED_WORDS }) {
+  const [text, setText] = useState("");
+  const [i, setI] = useState(0);
+  const [del, setDel] = useState(false);
+
+  useEffect(() => {
+    const word = words[i % words.length];
+    let delay = del ? 45 : 90;
+    if (!del && text === word) delay = 1500;
+    else if (del && text === "") delay = 350;
+    const t = setTimeout(() => {
+      if (!del && text === word) setDel(true);
+      else if (del && text === "") {
+        setDel(false);
+        setI((x) => x + 1);
+      } else setText(del ? word.slice(0, text.length - 1) : word.slice(0, text.length + 1));
+    }, delay);
+    return () => clearTimeout(t);
+  }, [text, del, i, words]);
+
+  return (
+    <span className="typed">
+      {text}
+      <i className="caret" />
+    </span>
+  );
+}
+
+function useSpotlight() {
+  useEffect(() => {
+    const onMove = (e) => {
+      const card = e.target.closest && e.target.closest(".card");
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      card.style.setProperty("--my", `${e.clientY - r.top}px`);
+    };
+    document.addEventListener("mousemove", onMove, { passive: true });
+    return () => document.removeEventListener("mousemove", onMove);
+  }, []);
+}
+
 /* --------------------------- COMPONENTS --------------------------- */
 
 function Navbar() {
@@ -252,11 +359,7 @@ function Navbar() {
           <a href={PROFILE.cv} download="Rahul-Dubey-Resume.pdf" className="btn btn--primary">
             <Download size={17} /> Download CV
           </a>
-          <button
-            className="nav__burger"
-            aria-label="Toggle menu"
-            onClick={() => setOpen((o) => !o)}
-          >
+          <button className="nav__burger" aria-label="Toggle menu" onClick={() => setOpen((o) => !o)}>
             {open ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
@@ -307,7 +410,7 @@ function Hero() {
               {PROFILE.firstName} <span className="grad-text">{PROFILE.lastName}</span>
             </h1>
             <h2 className="hero__role">
-              <b>{PROFILE.role}</b> · Kotlin · Jetpack Compose
+              <b>{PROFILE.role}</b> · <Typewriter />
             </h2>
             <p className="hero__tagline">{PROFILE.tagline}</p>
 
@@ -323,7 +426,22 @@ function Hero() {
             <SocialIcons />
           </div>
 
-          <div className="hero__visual">
+          <div
+            className="hero__visual"
+            onMouseMove={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              const x = (e.clientX - r.left) / r.width - 0.5;
+              const y = (e.clientY - r.top) / r.height - 0.5;
+              const av = e.currentTarget.querySelector(".avatar");
+              av.style.setProperty("--rx", `${(-y * 12).toFixed(2)}deg`);
+              av.style.setProperty("--ry", `${(x * 14).toFixed(2)}deg`);
+            }}
+            onMouseLeave={(e) => {
+              const av = e.currentTarget.querySelector(".avatar");
+              av.style.setProperty("--rx", "0deg");
+              av.style.setProperty("--ry", "0deg");
+            }}
+          >
             <div className="glow" />
             <div className="avatar">
               <img src={PROFILE.photo} alt={`${PROFILE.firstName} ${PROFILE.lastName}`} />
@@ -356,7 +474,9 @@ function Hero() {
           {STATS.map((s, i) => (
             <Reveal key={s.label} delay={i * 100}>
               <div className="stat">
-                <strong className="grad-text">{s.value}</strong>
+                <strong className="grad-text">
+                  <Counter value={s.value} />
+                </strong>
                 <span>{s.label}</span>
               </div>
             </Reveal>
@@ -464,7 +584,9 @@ function Experience() {
           {EXPERIENCE.map((e, i) => (
             <Reveal key={e.role + e.company} delay={i * 120} variant="right">
               <div style={{ position: "relative" }}>
-                <span className="tl-dot" />
+                <span className="tl-dot">
+                  <Factory size={17} />
+                </span>
                 <article className="card card--hover card--exp">
                   <div className="exp__head">
                     <div>
@@ -498,12 +620,24 @@ function Projects() {
         <div className="grid grid--3">
           {PROJECTS.map((p, i) => (
             <Reveal key={p.title} variant="zoom" delay={i * 150}>
-              <article className="card card--hover card--project">
+              <article className={`card card--hover card--project ${p.store ? "card--live" : ""}`}>
                 <div className="project__top">
                   <p.icon size={56} strokeWidth={1.5} />
+                  <span className={`project__badge ${p.store ? "project__badge--live" : ""}`}>
+                    {p.store ? (
+                      <>
+                        <FaGooglePlay size={11} /> Live on Play Store
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck size={13} /> Enterprise app
+                      </>
+                    )}
+                  </span>
                   <span className="project__no">0{i + 1}</span>
                 </div>
                 <div className="project__body">
+                  <span className="project__cat">{p.category}</span>
                   <h3>{p.title}</h3>
                   <p>{p.text}</p>
                   <div className="chips">
@@ -511,13 +645,57 @@ function Projects() {
                       <span key={t}>{t}</span>
                     ))}
                   </div>
-                  <a href={p.link} target="_blank" rel="noreferrer" className="link">
-                    View project <ArrowRight size={16} />
-                  </a>
+                  {p.store ? (
+                    <a href={p.link} target="_blank" rel="noreferrer" className="store-btn">
+                      <FaGooglePlay size={16} />
+                      <span>
+                        <small>Get it on</small>
+                        Google Play
+                      </span>
+                      <ArrowRight size={16} className="store-btn__arrow" />
+                    </a>
+                  ) : (
+                    <span className="project__private">Private client app · not publicly listed</span>
+                  )}
                 </div>
               </article>
             </Reveal>
           ))}
+
+          {/* Coming soon card */}
+          <Reveal variant="zoom" delay={PROJECTS.length * 150}>
+            <article className="card card--hover card--project card--soon">
+              <div className="project__top project__top--soon">
+                <Rocket size={56} strokeWidth={1.5} />
+                <span className="project__badge">
+                  <i className="soon-dot" /> In development
+                </span>
+                <span className="project__no">0{PROJECTS.length + 1}</span>
+              </div>
+              <div className="project__body">
+                <span className="project__cat">New project</span>
+                <h3>Coming soon</h3>
+                <p>
+                  A new Android app is currently in the works. Check back soon for the details, or get in touch if
+                  you'd like to hear more.
+                </p>
+                <div className="chips chips--ghost" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <a href="#contact" className="soon-btn">
+                  <Rocket size={16} />
+                  <span>
+                    <small>New project</small>
+                    Stay tuned
+                  </span>
+                  <ArrowRight size={16} className="soon-btn__arrow" />
+                </a>
+              </div>
+            </article>
+          </Reveal>
         </div>
       </div>
     </section>
@@ -668,6 +846,7 @@ function Footer() {
 /* ------------------------------ APP ------------------------------ */
 
 export default function App() {
+  useSpotlight();
   return (
     <>
       <ScrollProgress />
@@ -676,8 +855,8 @@ export default function App() {
         <Hero />
         <About />
         <TechStack />
-        <Experience />
         <Projects />
+        <Experience />
         <Contact />
       </main>
       <Footer />
