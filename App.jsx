@@ -18,9 +18,10 @@ import {
   X,
   MapPin,
   Layers,
-  Sparkles,
-  Headset,
+  Activity,
+  HeartHandshake,
   ShieldCheck,
+  Tractor,
   Droplet,
   Factory,
   Rocket,
@@ -35,7 +36,7 @@ const PROFILE = {
   lastName: "Dubey",
   role: "Android Developer",
   tagline:
-    "Building fast, reliable, and user-friendly Android apps with clean code and a quality-first mindset.",
+    "I transform ideas into production-ready Android applications. I build fast, reliable, and user-friendly mobile experiences using clean, maintainable code and a strong focus on performance, scalability, and quality.",
   about:
     "I am an Android developer focused on building reliable, user-friendly mobile applications. With hands-on experience testing production apps across Android and iOS, I write clean, maintainable code and catch issues early, so the apps I deliver are stable, polished, and ready for real users.",
   email: "rahuldubey5143@gmail.com",
@@ -142,7 +143,7 @@ const PROJECTS_RAW = [
   {
     title: "Metrics App",
     category: "Industrial · Monitoring",
-    icon: Layers,
+    icon: Activity,
     store: false,
     text: "Developed a real-time monitoring application for a Sugar Mill to track operational metrics. Implemented alert-based push notifications with custom sounds to notify engineers of critical issues. Used Product Flavors to manage multiple app configurations.",
     tags: ["Kotlin", "MVVM", "Firebase", "Retrofit", "WorkManager", "ProductFlavors"],
@@ -150,7 +151,7 @@ const PROJECTS_RAW = [
   {
     title: "SAK Marathi",
     category: "Matrimony · Social",
-    icon: Sparkles,
+    icon: HeartHandshake,
     store: true,
     text: "A matrimony application that connects families and individuals looking for the right match. I am actively working on this project, building features and integrating APIs.",
     tags: ["Java", "MVVM", "Firebase", "Retrofit", "REST APIs"],
@@ -159,7 +160,7 @@ const PROJECTS_RAW = [
   {
     title: "Mitra Agro",
     category: "Agri-tech · Customer Service",
-    icon: Headset,
+    icon: Tractor,
     store: true,
     text: "Implemented Service Request Management module for handling customer requests and complaints with real-time push notifications, automated issue routing, and production performance tracking",
     tags: ["Kotlin", "MVVM", "Firebase", "Retrofit", "REST APIs"],
@@ -404,7 +405,7 @@ function Hero() {
         <div className="hero__inner">
           <div className="hero__text">
             <span className="badge">
-              <i /> Open to Android opportunities
+              <i /> Open to full-time & freelancing
             </span>
             <h1 className="hero__name">
               {PROFILE.firstName} <span className="grad-text">{PROFILE.lastName}</span>
