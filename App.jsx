@@ -25,6 +25,7 @@ import {
   Droplet,
   Factory,
   Rocket,
+  Workflow,
 } from "lucide-react";
 import { FaGithub, FaLinkedin, FaGooglePlay } from "react-icons/fa";
 import "./App.css";
@@ -96,6 +97,11 @@ const STACK = [
     icon: Brain,
     title: "Architecture & Concepts",
     items: ["Clean Architecture", "Dependency Injection", "Repository Pattern", "Lifecycle Management", "OOP", "Design Patterns"],
+  },
+  {
+    icon: Workflow,
+    title: "CI/CD & DevOps",
+    items: ["GitHub Actions", "CI/CD Pipelines", "Automated Builds", "Gradle Build Automation", "Firebase App Distribution", "Fastlane", "Play Store Deployment"],
   },
 ];
 
