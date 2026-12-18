@@ -101,7 +101,7 @@ const STACK = [
   {
     icon: Workflow,
     title: "CI/CD & DevOps",
-    items: ["GitHub Actions", "CI/CD Pipelines", "Automated Builds", "Gradle Build Automation", "Firebase App Distribution", "Fastlane", "Play Store Deployment"],
+    items: ["GitHub Actions", "CI/CD Pipelines", "Automated Builds", "Gradle Build Automation", "Firebase App Distribution", "Play Store Deployment"],
   },
 ];
 
