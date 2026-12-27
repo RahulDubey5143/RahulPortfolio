@@ -312,18 +312,269 @@ function Typewriter({ words = TYPED_WORDS }) {
   );
 }
 
+/* ----------------------------- 3D / FX ----------------------------- */
+
+const reducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Cursor spotlight + 3D tilt for every card (mouse only).
 function useSpotlight() {
   useEffect(() => {
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const tilt = fine && !reducedMotion();
+    let last = null;
+    const reset = (el) => {
+      el.style.setProperty("--rx", "0deg");
+      el.style.setProperty("--ry", "0deg");
+    };
     const onMove = (e) => {
-      const card = e.target.closest && e.target.closest(".card");
+      const card = e.target.closest ? e.target.closest(".card, .stat") : null;
+      if (last && last !== card) reset(last);
+      last = card;
       if (!card) return;
       const r = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      card.style.setProperty("--my", `${e.clientY - r.top}px`);
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      card.style.setProperty("--mx", `${x}px`);
+      card.style.setProperty("--my", `${y}px`);
+      if (tilt && card.matches(".card--hover, .stat")) {
+        card.style.setProperty("--rx", `${((0.5 - y / r.height) * 8).toFixed(2)}deg`);
+        card.style.setProperty("--ry", `${((x / r.width - 0.5) * 10).toFixed(2)}deg`);
+      }
     };
     document.addEventListener("mousemove", onMove, { passive: true });
     return () => document.removeEventListener("mousemove", onMove);
   }, []);
+}
+
+// Rotating 3D particle network drawn behind the hero.
+function ParticleField() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas.getContext("2d");
+    const still = reducedMotion();
+    const count = window.innerWidth < 640 ? 45 : 90;
+    const pts = Array.from({ length: count }, () => ({
+      x: Math.random() * 2 - 1,
+      y: Math.random() * 2 - 1,
+      z: Math.random() * 2 - 1,
+    }));
+    let w = 0, h = 0, raf = 0, angle = 0, visible = true;
+
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const proj = pts.map((p) => {
+        const x = p.x * cos - p.z * sin;
+        const z = p.x * sin + p.z * cos;
+        const k = 2.4 / (2.4 + z);
+        return { x: w / 2 + x * k * w * 0.55, y: h / 2 + p.y * k * h * 0.5, k };
+      });
+      for (let i = 0; i < proj.length; i++) {
+        const a = proj[i];
+        for (let j = i + 1; j < proj.length; j++) {
+          const b = proj[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < 130) {
+            ctx.strokeStyle = `rgba(71, 85, 105, ${(1 - d / 130) * 0.22})`;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+        ctx.fillStyle = `rgba(15, 23, 42, ${Math.min(0.75, a.k * 0.4)})`;
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.k * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    const loop = () => {
+      angle += 0.0012;
+      if (visible) draw();
+      raf = requestAnimationFrame(loop);
+    };
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth;
+      h = canvas.clientHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    const io = "IntersectionObserver" in window
+      ? new IntersectionObserver(([e]) => (visible = e.isIntersecting))
+      : null;
+    io?.observe(canvas);
+    if (!still) raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf);
+      io?.disconnect();
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+  return <canvas ref={ref} className="hero__canvas" aria-hidden="true" />;
+}
+
+// 3D phone mockup that follows the cursor.
+function Phone3D() {
+  const [noPhoto, setNoPhoto] = useState(false);
+
+  const move = (e) => {
+    if (e.pointerType !== "mouse" || reducedMotion()) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    e.currentTarget.style.setProperty("--px", `${(x * 26).toFixed(2)}deg`);
+    e.currentTarget.style.setProperty("--py", `${(-y * 18).toFixed(2)}deg`);
+  };
+  const leave = (e) => {
+    e.currentTarget.style.removeProperty("--px");
+    e.currentTarget.style.removeProperty("--py");
+  };
+
+  return (
+    <div className="hero__visual" onPointerMove={move} onPointerLeave={leave}>
+      <div className="glow" />
+      <div className="orbit orbit--1" />
+      <div className="orbit orbit--2" />
+      <div className="scene">
+        <div className="phone">
+          {[...Array(8)].map((_, i) => (
+            <span key={i} className="phone__edge" style={{ "--z": `${-i * 2 - 2}px` }} />
+          ))}
+          <div className="phone__screen">
+            <span className="phone__island" />
+            {noPhoto ? (
+              <span className="phone__initials">
+                {PROFILE.firstName[0]}
+                {PROFILE.lastName[0]}
+              </span>
+            ) : (
+              <img src={PROFILE.photo} alt={`${PROFILE.firstName} ${PROFILE.lastName}`} onError={() => setNoPhoto(true)} />
+            )}
+            <div className="phone__caption">
+              <strong>
+                {PROFILE.firstName} {PROFILE.lastName}
+              </strong>
+              <small>{PROFILE.role}</small>
+            </div>
+          </div>
+        </div>
+        <div className="float float--1">
+          <Smartphone size={20} />
+          <div>Kotlin<small>Android &amp; KMP</small></div>
+        </div>
+        <div className="float float--2">
+          <Code2 size={20} />
+          <div>Jetpack Compose<small>Modern UI toolkit</small></div>
+        </div>
+        <div className="float float--3">
+          <Layers size={20} />
+          <div>MVVM<small>Clean architecture</small></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const SPHERE_WORDS = [
+  "Kotlin", "Java", "Compose", "KMP", "Coroutines", "Flow", "MVVM", "Room", "Retrofit",
+  "Firebase", "Ktor", "SQLite", "DataStore", "Gradle", "Git", "Postman", "Jira",
+  "CI/CD", "WorkManager", "LiveData", "XML", "REST", "Testing", "Play Store",
+];
+
+// Draggable 3D tag sphere.
+function SkillSphere() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const box = ref.current;
+    const tags = Array.from(box.children);
+    const n = tags.length;
+    const pts = tags.map((_, i) => {
+      const y = 1 - ((i + 0.5) / n) * 2;
+      const r = Math.sqrt(1 - y * y);
+      const t = i * Math.PI * (3 - Math.sqrt(5));
+      return [Math.cos(t) * r, y, Math.sin(t) * r];
+    });
+    const auto = reducedMotion() ? 0 : 0.004;
+    let ax = -0.3, ay = 0, vx = 0, vy = auto, drag = null, raf = 0;
+
+    const render = () => {
+      const R = Math.min(box.clientWidth * 0.4, 230);
+      const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
+      pts.forEach(([x, y, z], i) => {
+        const x1 = x * cy + z * sy;
+        const z1 = z * cy - x * sy;
+        const y1 = y * cx - z1 * sx;
+        const z2 = y * sx + z1 * cx;
+        const k = (z2 + 2.2) / 3.2;
+        const el = tags[i];
+        el.style.transform = `translate(-50%, -50%) translate3d(${x1 * R}px, ${y1 * R * 0.78}px, 0) scale(${0.55 + k * 0.55})`;
+        el.style.opacity = (0.2 + k * 0.8).toFixed(2);
+        el.style.zIndex = Math.round(k * 100);
+      });
+    };
+    const loop = () => {
+      if (!drag) {
+        ay += vy;
+        ax += vx;
+        vy += (auto - vy) * 0.03;
+        vx *= 0.95;
+      }
+      render();
+      raf = requestAnimationFrame(loop);
+    };
+    const down = (e) => {
+      drag = { x: e.clientX, y: e.clientY };
+      box.setPointerCapture(e.pointerId);
+    };
+    const move = (e) => {
+      if (!drag) return;
+      vy = (e.clientX - drag.x) * 0.006;
+      vx = -(e.clientY - drag.y) * 0.006;
+      ay += vy;
+      ax += vx;
+      drag = { x: e.clientX, y: e.clientY };
+    };
+    const up = () => (drag = null);
+    box.addEventListener("pointerdown", down);
+    box.addEventListener("pointermove", move);
+    box.addEventListener("pointerup", up);
+    box.addEventListener("pointercancel", up);
+    loop();
+    return () => {
+      cancelAnimationFrame(raf);
+      box.removeEventListener("pointerdown", down);
+      box.removeEventListener("pointermove", move);
+      box.removeEventListener("pointerup", up);
+      box.removeEventListener("pointercancel", up);
+    };
+  }, []);
+
+  return (
+    <div className="sphere" ref={ref} aria-hidden="true">
+      {SPHERE_WORDS.map((w) => (
+        <span key={w}>{w}</span>
+      ))}
+    </div>
+  );
+}
+
+function Marquee() {
+  return (
+    <div className="marquee" aria-hidden="true">
+      <div className="marquee__track">
+        {[...SPHERE_WORDS, ...SPHERE_WORDS].map((w, i) => (
+          <span key={i}>{w}</span>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /* --------------------------- COMPONENTS --------------------------- */
@@ -407,6 +658,7 @@ function SocialIcons({ size = 20 }) {
 function Hero() {
   return (
     <section className="hero" id="top">
+      <ParticleField />
       <div className="container">
         <div className="hero__inner">
           <div className="hero__text">
@@ -433,48 +685,7 @@ function Hero() {
             <SocialIcons />
           </div>
 
-          <div
-            className="hero__visual"
-            onMouseMove={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              const x = (e.clientX - r.left) / r.width - 0.5;
-              const y = (e.clientY - r.top) / r.height - 0.5;
-              const av = e.currentTarget.querySelector(".avatar");
-              av.style.setProperty("--rx", `${(-y * 12).toFixed(2)}deg`);
-              av.style.setProperty("--ry", `${(x * 14).toFixed(2)}deg`);
-            }}
-            onMouseLeave={(e) => {
-              const av = e.currentTarget.querySelector(".avatar");
-              av.style.setProperty("--rx", "0deg");
-              av.style.setProperty("--ry", "0deg");
-            }}
-          >
-            <div className="glow" />
-            <div className="avatar">
-              <img src={PROFILE.photo} alt={`${PROFILE.firstName} ${PROFILE.lastName}`} />
-            </div>
-            <div className="float float--1">
-              <Smartphone size={20} />
-              <div>
-                Kotlin
-                <small>Android &amp; KMP</small>
-              </div>
-            </div>
-            <div className="float float--2">
-              <Code2 size={20} />
-              <div>
-                Jetpack Compose
-                <small>Modern UI toolkit</small>
-              </div>
-            </div>
-            <div className="float float--3">
-              <Layers size={20} />
-              <div>
-                MVVM
-                <small>Clean architecture</small>
-              </div>
-            </div>
-          </div>
+          <Phone3D />
         </div>
 
         <div className="stats">
@@ -558,6 +769,10 @@ function TechStack() {
         <SectionTitle eyebrow="Tech stack">
           Tools I build <span className="grad-text">with</span>
         </SectionTitle>
+        <Reveal variant="zoom">
+          <SkillSphere />
+          <p className="sphere__hint">Drag to rotate</p>
+        </Reveal>
         <div className="grid grid--3">
           {STACK.map(({ icon: Icon, title, items }, i) => (
             <Reveal key={title} delay={(i % 3) * 120}>
@@ -723,7 +938,8 @@ function Contact() {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ ...data, _subject: `Portfolio: ${data.subject}` }),
       });
-      if (!res.ok) throw new Error("Failed");
+      const result = await res.json();
+      if (!res.ok || String(result.success) !== "true") throw new Error("Failed");
       setStatus("success");
       form.reset();
     } catch {
@@ -860,6 +1076,7 @@ export default function App() {
       <Navbar />
       <main>
         <Hero />
+        <Marquee />
         <About />
         <TechStack />
         <Projects />
