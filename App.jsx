@@ -152,7 +152,7 @@ const PROJECTS_RAW = [
     icon: Activity,
     store: false,
     text: "Developed a real-time monitoring application for a Sugar Mill to track operational metrics. Implemented alert-based push notifications with custom sounds to notify engineers of critical issues. Used Product Flavors to manage multiple app configurations.",
-    tags: ["Kotlin", "MVVM", "Firebase", "Retrofit", "WorkManager", "ProductFlavors"],
+    tags: ["Kotlin", "XML", "MVVM", "Firebase", "REST APIs", "WorkManager", "ProductFlavors"],
   },
   {
     title: "SAK Marathi",
@@ -160,7 +160,8 @@ const PROJECTS_RAW = [
     icon: HeartHandshake,
     store: true,
     text: "A matrimony application that connects families and individuals looking for the right match. I am actively working on this project, building features and integrating APIs.",
-    tags: ["Java", "MVVM", "Firebase", "Retrofit", "REST APIs"],
+    tags: ["Java", "XML", "MVVM", "Firebase", "REST APIs"],
+    stats: { rating: "3.8", reviews: "12", downloads: "5K+" },
     link: "https://play.google.com/store/apps/details?id=com.sak.marathiapplication&hl=en_IN",
   },
   {
@@ -169,7 +170,8 @@ const PROJECTS_RAW = [
     icon: Tractor,
     store: true,
     text: "Implemented Service Request Management module for handling customer requests and complaints with real-time push notifications, automated issue routing, and production performance tracking",
-    tags: ["Kotlin", "MVVM", "Firebase", "Retrofit", "REST APIs"],
+    tags: ["Kotlin", "XML", "MVVM", "Firebase", "REST APIs"],
+    stats: { rating: "5.4", reviews: "20", downloads: "300+" },
     link: "https://play.google.com/store/apps/details?id=com.applicationsquare.mitracustomer&hl=en",
   },
   {
@@ -178,7 +180,7 @@ const PROJECTS_RAW = [
     icon: Droplet,
     store: false,
     text: "Built a blood donor app that connects donors with people in urgent need, with location-based donor search, blood group filtering, real-time push notifications for emergency requests, and secure donor registration and profiles.",
-    tags: ["Java", "Firebase", "Retrofit", "REST APIs", "Google Maps"],
+    tags: ["Java", "XML", "Firebase", "REST APIs", "Google Maps"],
   },
   {
     title: "School Attendance App",
@@ -186,7 +188,7 @@ const PROJECTS_RAW = [
     icon: ClipboardCheck,
     store: false,
     text: "Developed a role-based Attendance Management System with attendance tracking, student management, and leave workflow automation using Java, MVC architecture, and RESTful APIs.",
-    tags: ["Java", "MVC", "REST APIs", "Retrofit"],
+    tags: ["Java", "XML", "MVC", "REST APIs"],
   },
 ];
 
@@ -867,6 +869,18 @@ function Projects() {
                       <span key={t}>{t}</span>
                     ))}
                   </div>
+                  {p.stats && (
+                    <div className="store-stats">
+                      <div>
+                        <strong>{p.stats.rating}★</strong>
+                        <small>{p.stats.reviews} reviews</small>
+                      </div>
+                      <div>
+                        <strong>{p.stats.downloads}</strong>
+                        <small>Downloads</small>
+                      </div>
+                    </div>
+                  )}
                   {p.store ? (
                     <a href={p.link} target="_blank" rel="noreferrer" className="store-btn">
                       <FaGooglePlay size={16} />

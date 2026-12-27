@@ -562,3 +562,10 @@ main, .footer { position: relative; }
 .float svg { color: var(--accent); flex: none; }
 @media (max-width: 640px) { .float { padding: 9px 12px; font-size: 13px; } }
 .float--3 { top: auto; bottom: 150px; }
+
+/* Play Store rating and downloads on a project card */
+.store-stats { display: flex; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+.store-stats div { flex: 1; padding: 10px; text-align: center; }
+.store-stats div + div { border-left: 1px solid var(--border); }
+.store-stats strong { display: block; font-size: 17px; }
+.store-stats small { color: var(--muted); font-size: 12px; }
