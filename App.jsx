@@ -161,7 +161,7 @@ const PROJECTS_RAW = [
     store: true,
     text: "A matrimony application that connects families and individuals looking for the right match. I am actively working on this project, building features and integrating APIs.",
     tags: ["Java", "XML", "MVVM", "Firebase", "REST APIs"],
-    stats: { rating: "3.8", reviews: "12", downloads: "5K+" },
+    stats: { rating: "5.4", reviews: "20", downloads: "300+" },
     link: "https://play.google.com/store/apps/details?id=com.sak.marathiapplication&hl=en_IN",
   },
   {
@@ -171,7 +171,7 @@ const PROJECTS_RAW = [
     store: true,
     text: "Implemented Service Request Management module for handling customer requests and complaints with real-time push notifications, automated issue routing, and production performance tracking",
     tags: ["Kotlin", "XML", "MVVM", "Firebase", "REST APIs"],
-    stats: { rating: "5.4", reviews: "20", downloads: "300+" },
+    stats: { rating: "3.8", reviews: "12", downloads: "5K+" },
     link: "https://play.google.com/store/apps/details?id=com.applicationsquare.mitracustomer&hl=en",
   },
   {
