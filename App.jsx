@@ -26,6 +26,8 @@ import {
   Factory,
   Rocket,
   Workflow,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { FaGithub, FaLinkedin, FaGooglePlay } from "react-icons/fa";
 import "./App.css";
@@ -364,6 +366,14 @@ function ParticleField() {
     }));
     let w = 0, h = 0, raf = 0, angle = 0, visible = true;
 
+    let line = "", dot = "";
+    const readColors = () => {
+      const css = getComputedStyle(document.documentElement);
+      line = css.getPropertyValue("--particle-line").trim();
+      dot = css.getPropertyValue("--particle-dot").trim();
+    };
+    readColors();
+
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
       const cos = Math.cos(angle), sin = Math.sin(angle);
@@ -379,14 +389,14 @@ function ParticleField() {
           const b = proj[j];
           const d = Math.hypot(a.x - b.x, a.y - b.y);
           if (d < 130) {
-            ctx.strokeStyle = `rgba(71, 85, 105, ${(1 - d / 130) * 0.22})`;
+            ctx.strokeStyle = `rgba(${line}, ${(1 - d / 130) * 0.22})`;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
             ctx.stroke();
           }
         }
-        ctx.fillStyle = `rgba(15, 23, 42, ${Math.min(0.75, a.k * 0.4)})`;
+        ctx.fillStyle = `rgba(${dot}, ${Math.min(0.75, a.k * 0.4)})`;
         ctx.beginPath();
         ctx.arc(a.x, a.y, a.k * 1.5, 0, Math.PI * 2);
         ctx.fill();
@@ -408,6 +418,11 @@ function ParticleField() {
     };
     resize();
     window.addEventListener("resize", resize);
+    const themeWatch = new MutationObserver(() => {
+      readColors();
+      draw();
+    });
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const io = "IntersectionObserver" in window
       ? new IntersectionObserver(([e]) => (visible = e.isIntersecting))
       : null;
@@ -416,6 +431,7 @@ function ParticleField() {
     return () => {
       cancelAnimationFrame(raf);
       io?.disconnect();
+      themeWatch.disconnect();
       window.removeEventListener("resize", resize);
     };
   }, []);
@@ -579,6 +595,66 @@ function Marquee() {
   );
 }
 
+/* ------------------------------ THEME ------------------------------ */
+
+const THEME_KEY = "theme";
+
+const savedTheme = () => {
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    return t === "light" || t === "dark" ? t : null;
+  } catch {
+    return null;
+  }
+};
+
+const systemTheme = () => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+
+function ThemeToggle() {
+  const [theme, setTheme] = useState(() => savedTheme() || systemTheme());
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  // Follow the OS setting until the visitor picks a theme themselves.
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => !savedTheme() && setTheme(systemTheme());
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  const toggle = (e) => {
+    const next = theme === "dark" ? "light" : "dark";
+    const apply = () => {
+      document.documentElement.dataset.theme = next;
+      setTheme(next);
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch {
+        /* storage blocked: the choice lasts for this visit only */
+      }
+    };
+    if (!document.startViewTransition || reducedMotion()) return apply();
+
+    // Circular reveal that grows from the button.
+    const r = e.currentTarget.getBoundingClientRect();
+    const root = document.documentElement;
+    root.style.setProperty("--tx", `${r.left + r.width / 2}px`);
+    root.style.setProperty("--ty", `${r.top + r.height / 2}px`);
+    document.startViewTransition(apply);
+  };
+
+  const label = `Switch to ${theme === "dark" ? "light" : "dark"} mode`;
+
+  return (
+    <button type="button" className="theme-toggle" onClick={toggle} aria-label={label} title={label}>
+      {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+    </button>
+  );
+}
+
 /* --------------------------- COMPONENTS --------------------------- */
 
 function Navbar() {
@@ -616,6 +692,7 @@ function Navbar() {
           ))}
         </nav>
         <div className="nav__cta">
+          <ThemeToggle />
           <a href={PROFILE.cv} download="Rahul-Dubey-Resume.pdf" className="btn btn--primary">
             <Download size={17} /> Download CV
           </a>
